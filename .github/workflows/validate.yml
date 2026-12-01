@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Validate JSON, notebooks, and job definition
         run: |
@@ -87,7 +87,7 @@ jobs:
       JOB_ID: '140107541714630'
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
@@ -110,7 +110,7 @@ jobs:
           user_json=$(databricks current-user me --output JSON)
           echo "$user_json"
           user_email=$(printf '%s' "$user_json" | jq -r '.userName // .user_name // "unknown"')
-          echo "::warning::Authenticated as $user_email"
+          echo "Authenticated as: $user_email"
           echo "Checking target folder access..."
           set +e
           out=$(databricks workspace get-status "$WORKSPACE_BASE/Agentic AI Data Dictionary" --output JSON 2>&1)
@@ -118,7 +118,7 @@ jobs:
           echo "$out"
           if [ $rc -ne 0 ]; then
             msg=$(printf '%s' "$out" | tr '\n' ' ' | head -c 400)
-            echo "::warning::Target folder check failed (rc=$rc): $msg"
+            echo "Target folder check failed (rc=$rc): $msg"
           fi
 
       - name: Deploy notebooks and project files
