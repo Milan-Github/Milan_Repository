@@ -107,7 +107,19 @@ jobs:
           echo "Host: $DATABRICKS_HOST"
           databricks version
           echo "Checking credentials..."
-          databricks current-user me --output JSON
+          user_json=$(databricks current-user me --output JSON)
+          echo "$user_json"
+          user_email=$(printf '%s' "$user_json" | jq -r '.userName // .user_name // "unknown"')
+          echo "::warning::Authenticated as $user_email"
+          echo "Checking target folder access..."
+          set +e
+          out=$(databricks workspace get-status "$WORKSPACE_BASE/Agentic AI Data Dictionary" --output JSON 2>&1)
+          rc=$?
+          echo "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 400)
+            echo "::warning::Target folder check failed (rc=$rc): $msg"
+          fi
 
       - name: Deploy notebooks and project files
         run: |
