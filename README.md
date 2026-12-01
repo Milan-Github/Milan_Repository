@@ -100,6 +100,17 @@ Import `Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json` (Dashboa
 * All artifacts are declarative files (no UI-only configuration), so the whole project is reproducible from a fresh clone plus the setup notebooks.
 * Suggested pipeline checks: JSON validity of the job definition, notebook parse validation, and schema-drift checks against `framework_config` defaults.
 
+### CD: deploy to Databricks
+
+On every push to `master` (after validation passes), the workflow **deploys the repo to the workspace** with the Databricks CLI: it imports the project notebooks and files, updates the monitoring dashboard, and resets the Lakeflow Job from the committed JSON definition — making GitHub the source of truth.
+
+Required GitHub repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `DATABRICKS_HOST` | Your workspace URL (e.g. `https://adb-….azuredatabricks.net`) |
+| `DATABRICKS_TOKEN` | A Databricks PAT (User Settings → Developer → Access tokens) |
+
 ## License
 
 TBD — add your license here (e.g. MIT).

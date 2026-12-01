@@ -71,3 +71,42 @@ jobs:
           print(f'OK: all JSON files valid, {len(notebooks)} notebooks valid, '
                 f'and all job notebook references resolve.')
           PY
+
+  deploy:
+    name: Deploy to Databricks
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      # Workspace location that mirrors the repo layout
+      WORKSPACE_BASE: /Workspace/Users/bhattamilan40@gmail.com
+      # Live Lakeflow Job to update (Agentic_AI_Data_Dictionary)
+      JOB_ID: '140107541714630'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy notebooks and project files
+        run: |
+          databricks workspace import-dir --overwrite \
+            "Agentic AI Data Dictionary" \
+            "$WORKSPACE_BASE/Agentic AI Data Dictionary"
+
+      - name: Deploy monitoring dashboard
+        run: |
+          databricks workspace import \
+            "$WORKSPACE_BASE/Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json" \
+            --file "Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json" \
+            --format AUTO --overwrite
+
+      - name: Update Lakeflow Job definition
+        run: |
+          jq --argjson id "$JOB_ID" '. + {job_id: $id}' \
+            "Agentic AI Data Dictionary/agentic_ai_data_dictionary_job.json" > /tmp/job_with_id.json
+          databricks jobs reset --json @/tmp/job_with_id.json
+          echo "Job $JOB_ID updated from repo definition."
