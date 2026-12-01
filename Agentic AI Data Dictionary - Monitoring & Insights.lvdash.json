@@ -1,0 +1,3365 @@
+{
+  "datasets": [
+    {
+      "name": "run_metrics",
+      "displayName": "Pipeline Run Metrics",
+      "config": {
+        "source": "workspace.agentic_dd_metadata.run_control",
+        "measures": [
+          {
+            "name": "total_runs",
+            "expr": "COUNT(DISTINCT run_id)"
+          },
+          {
+            "name": "completed_runs",
+            "expr": "COUNT(DISTINCT CASE WHEN run_status = 'COMPLETED' THEN run_id END)"
+          },
+          {
+            "name": "completed_with_review_runs",
+            "expr": "COUNT(DISTINCT CASE WHEN run_status = 'COMPLETED_WITH_REVIEW' THEN run_id END)"
+          },
+          {
+            "name": "failed_runs",
+            "expr": "COUNT(DISTINCT CASE WHEN run_status = 'FAILED' THEN run_id END)"
+          },
+          {
+            "name": "running_runs",
+            "expr": "COUNT(DISTINCT CASE WHEN run_status = 'RUNNING' THEN run_id END)"
+          },
+          {
+            "name": "total_columns_discovered",
+            "expr": "SUM(columns_discovered)"
+          },
+          {
+            "name": "total_columns_profiled",
+            "expr": "SUM(columns_profiled)"
+          },
+          {
+            "name": "total_ai_generated",
+            "expr": "SUM(ai_generated_count)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Run-level pipeline execution metrics for the Agentic AI Data Dictionary",
+        "dimensions": [
+          {
+            "name": "run_id",
+            "expr": "run_id"
+          },
+          {
+            "name": "source_table_fqn",
+            "expr": "source_table_fqn"
+          },
+          {
+            "name": "table_name",
+            "expr": "table_name"
+          },
+          {
+            "name": "run_status",
+            "expr": "run_status"
+          },
+          {
+            "name": "current_stage",
+            "expr": "current_stage"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dictionary_metrics",
+      "displayName": "Published Data Dictionary",
+      "config": {
+        "source": "SELECT\n  d.*,\n  d.source_run_id AS run_id,\n  r.recommendation_type\nFROM workspace.agentic_dd_metadata.data_dictionary d LEFT JOIN workspace.agentic_dd_metadata.ai_recommendations r\n  ON  d.source_run_id = r.run_id\n  AND d.column_name = r.column_name\n  AND d.selected_attempt_no = r.attempt_no\n",
+        "measures": [
+          {
+            "name": "documented_columns",
+            "expr": "COUNT(DISTINCT COALESCE(source_column_fqn, CONCAT(catalog_name, '.', schema_name, '.', table_name, '.', column_name)))"
+          },
+          {
+            "name": "documented_tables",
+            "expr": "COUNT(DISTINCT source_table_fqn)"
+          },
+          {
+            "name": "business_domain_count",
+            "expr": "COUNT(DISTINCT business_domain)"
+          },
+          {
+            "name": "pii_columns",
+            "expr": "COUNT(DISTINCT CASE WHEN COALESCE(pii_candidate, FALSE) THEN COALESCE(source_column_fqn, CONCAT(catalog_name, '.', schema_name, '.', table_name, '.', column_name)) END)"
+          },
+          {
+            "name": "avg_confidence",
+            "expr": "AVG(confidence_score)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Published data dictionary entries with recommendation lineage",
+        "dimensions": [
+          {
+            "name": "catalog_name",
+            "expr": "catalog_name"
+          },
+          {
+            "name": "schema_name",
+            "expr": "schema_name"
+          },
+          {
+            "name": "table_name",
+            "expr": "table_name"
+          },
+          {
+            "name": "source_table_fqn",
+            "expr": "source_table_fqn"
+          },
+          {
+            "name": "column_name",
+            "expr": "column_name"
+          },
+          {
+            "name": "technical_data_type",
+            "expr": "technical_data_type"
+          },
+          {
+            "name": "business_name",
+            "expr": "business_name"
+          },
+          {
+            "name": "business_description",
+            "expr": "business_description"
+          },
+          {
+            "name": "business_domain",
+            "expr": "business_domain"
+          },
+          {
+            "name": "data_classification",
+            "expr": "data_classification"
+          },
+          {
+            "name": "pii_candidate",
+            "expr": "pii_candidate"
+          },
+          {
+            "name": "confidence_score",
+            "expr": "confidence_score"
+          },
+          {
+            "name": "validation_status",
+            "expr": "validation_status"
+          },
+          {
+            "name": "approval_status",
+            "expr": "approval_status"
+          },
+          {
+            "name": "recommendation_type",
+            "expr": "recommendation_type"
+          },
+          {
+            "name": "selected_attempt_no",
+            "expr": "selected_attempt_no"
+          },
+          {
+            "name": "run_id",
+            "expr": "run_id"
+          },
+          {
+            "name": "last_updated_ts",
+            "expr": "last_updated_ts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recommendation_metrics",
+      "displayName": "AI Recommendation Quality",
+      "config": {
+        "source": "SELECT\n  r.*,\n  CONCAT(r.catalog_name, '.', r.schema_name, '.', r.table_name) AS source_table_fqn\nFROM workspace.agentic_dd_metadata.ai_recommendations r\n",
+        "measures": [
+          {
+            "name": "total_recommendations",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "initial_recommendations",
+            "expr": "COUNT(*) FILTER (WHERE recommendation_type = 'INITIAL')"
+          },
+          {
+            "name": "repair_recommendations",
+            "expr": "COUNT(*) FILTER (WHERE recommendation_type = 'REPAIR')"
+          },
+          {
+            "name": "validation_passed",
+            "expr": "COUNT(*) FILTER (WHERE UPPER(COALESCE(validation_status, '')) IN ('PASS', 'PASSED'))"
+          },
+          {
+            "name": "validation_failed",
+            "expr": "COUNT(*) FILTER (WHERE UPPER(COALESCE(validation_status, '')) IN ('FAIL', 'FAILED'))"
+          },
+          {
+            "name": "auto_approved",
+            "expr": "COUNT(*) FILTER (WHERE UPPER(COALESCE(approval_status, '')) = 'AUTO_APPROVED')"
+          },
+          {
+            "name": "review_required",
+            "expr": "COUNT(*) FILTER (WHERE UPPER(COALESCE(approval_status, '')) = 'REVIEW_REQUIRED')"
+          },
+          {
+            "name": "rejected",
+            "expr": "COUNT(*) FILTER (WHERE UPPER(COALESCE(approval_status, '')) = 'REJECTED')"
+          },
+          {
+            "name": "avg_confidence",
+            "expr": "AVG(confidence_score)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "AI recommendation quality and governance metrics with derived source table FQN",
+        "dimensions": [
+          {
+            "name": "run_id",
+            "expr": "run_id"
+          },
+          {
+            "name": "source_table_fqn",
+            "expr": "source_table_fqn"
+          },
+          {
+            "name": "table_name",
+            "expr": "table_name"
+          },
+          {
+            "name": "column_name",
+            "expr": "column_name"
+          },
+          {
+            "name": "attempt_no",
+            "expr": "attempt_no"
+          },
+          {
+            "name": "recommendation_type",
+            "expr": "recommendation_type"
+          },
+          {
+            "name": "business_name",
+            "expr": "business_name"
+          },
+          {
+            "name": "business_description",
+            "expr": "business_description"
+          },
+          {
+            "name": "business_domain",
+            "expr": "business_domain"
+          },
+          {
+            "name": "data_classification",
+            "expr": "data_classification"
+          },
+          {
+            "name": "pii_candidate",
+            "expr": "pii_candidate"
+          },
+          {
+            "name": "confidence_score",
+            "expr": "confidence_score"
+          },
+          {
+            "name": "validation_status",
+            "expr": "validation_status"
+          },
+          {
+            "name": "approval_status",
+            "expr": "approval_status"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "d6dd037e",
+      "displayName": "Executive Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_run_status",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_status",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "run_status",
+                      "expression": "`run_status`"
+                    },
+                    {
+                      "name": "run_status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Run Status"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "run_status",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_status"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "header_text",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Executive Overview — Is the Agentic AI Data Dictionary operating successfully?\n",
+                    "The agent automatically discovers table metadata, profiles columns, generates semantic definitions with AI, validates and repairs recommendations, applies a confidence gate, and publishes approved definitions into the Data Dictionary."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_runs)",
+                      "expression": "MEASURE(`total_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Pipeline Runs"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_runs)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_completed_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(completed_runs)",
+                      "expression": "MEASURE(`completed_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Completed Runs"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(completed_runs)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_completed_with_review",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(completed_with_review_runs)",
+                      "expression": "MEASURE(`completed_with_review_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Completed with Review"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(completed_with_review_runs)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_failed_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(failed_runs)",
+                      "expression": "MEASURE(`failed_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failed Runs"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(failed_runs)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_columns_discovered",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_columns_discovered)",
+                      "expression": "MEASURE(`total_columns_discovered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Columns Discovered"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_columns_discovered)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_columns_profiled",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_columns_profiled)",
+                      "expression": "MEASURE(`total_columns_profiled`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Columns Profiled"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_columns_profiled)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 12,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ai_generated",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_ai_generated)",
+                      "expression": "MEASURE(`total_ai_generated`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "AI Recommendations Generated"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_ai_generated)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 12,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_published_columns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Published Dictionary Columns"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(documented_columns)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 12,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_runs_by_status",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_runs)",
+                      "expression": "MEASURE(`total_runs`)"
+                    },
+                    {
+                      "name": "run_status",
+                      "expression": "`run_status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Pipeline Runs by Final Status"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_runs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_runs"
+                },
+                "color": {
+                  "fieldName": "run_status",
+                  "displayName": "run_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_published_by_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Published Dictionary Columns by Source Table"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "source_table_fqn",
+                  "displayName": "source_table_fqn",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(documented_columns)",
+                  "displayName": "documented_columns",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "source_table_fqn",
+                  "displayName": "source_table_fqn",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_entries_by_domain",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Data Dictionary Entries by Business Domain"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "business_domain",
+                  "displayName": "business_domain",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(documented_columns)",
+                  "displayName": "documented_columns",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "business_domain",
+                  "displayName": "business_domain",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 24,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_classification_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    },
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Data Classification Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(documented_columns)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "documented_columns"
+                },
+                "color": {
+                  "fieldName": "data_classification",
+                  "displayName": "data_classification",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 32,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_run_volume",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "measure(total_columns_discovered)",
+                      "expression": "MEASURE(`total_columns_discovered`)"
+                    },
+                    {
+                      "name": "measure(total_columns_profiled)",
+                      "expression": "MEASURE(`total_columns_profiled`)"
+                    },
+                    {
+                      "name": "measure(total_ai_generated)",
+                      "expression": "MEASURE(`total_ai_generated`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Columns Discovered vs Profiled vs AI Generated (by Run)"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "run_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fields": [
+                    {
+                      "fieldName": "measure(total_columns_discovered)",
+                      "displayName": "Discovered"
+                    },
+                    {
+                      "fieldName": "measure(total_columns_profiled)",
+                      "displayName": "Profiled"
+                    },
+                    {
+                      "fieldName": "measure(total_ai_generated)",
+                      "displayName": "AI Generated"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 8,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_pii_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    },
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "PII vs Non-PII Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(documented_columns)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "documented_columns"
+                },
+                "color": {
+                  "fieldName": "pii_candidate",
+                  "displayName": "pii_candidate",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 32,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "quality_governance",
+      "displayName": "AI Quality & Governance",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_rec_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_recommendation_type",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "recommendation_type",
+                      "expression": "`recommendation_type`"
+                    },
+                    {
+                      "name": "recommendation_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Recommendation Type"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "recommendation_type",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_recommendation_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_validation_status",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_validation_status",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "validation_status",
+                      "expression": "`validation_status`"
+                    },
+                    {
+                      "name": "validation_status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Validation Status"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "validation_status",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_validation_status"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_approval_status",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_approval_status",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "approval_status",
+                      "expression": "`approval_status`"
+                    },
+                    {
+                      "name": "approval_status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Approval Status"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "approval_status",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_approval_status"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "header_text",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## AI Quality & Governance — Can we trust the AI-generated metadata?\n",
+                    "Every AI recommendation must pass deterministic validation, optional AI repair with revalidation, and a confidence gate before it can be published. Low-confidence, incomplete, or PII-bearing recommendations are routed to human review instead of being auto-published."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_recs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total AI Recommendations"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_recommendations)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_initial_recs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(initial_recommendations)",
+                      "expression": "MEASURE(`initial_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Initial Recommendations"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(initial_recommendations)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 8,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_approval_by_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "approval_status",
+                      "expression": "`approval_status`"
+                    },
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Approval Status by Source Table"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "source_table_fqn",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_recommendations)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "approval_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 20,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_repair_recs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(repair_recommendations)",
+                      "expression": "MEASURE(`repair_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Repair Recommendations"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(repair_recommendations)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 8,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_validation_passed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(validation_passed)",
+                      "expression": "MEASURE(`validation_passed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Validation Passed"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(validation_passed)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_validation_failed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(validation_failed)",
+                      "expression": "MEASURE(`validation_failed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Validation Failed"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(validation_failed)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 12,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_auto_approved",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(auto_approved)",
+                      "expression": "MEASURE(`auto_approved`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Auto Approved"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(auto_approved)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 12,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_review_required",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(review_required)",
+                      "expression": "MEASURE(`review_required`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Review Required"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(review_required)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_rejected",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(rejected)",
+                      "expression": "MEASURE(`rejected`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Rejected"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(rejected)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_confidence",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(avg_confidence)",
+                      "expression": "MEASURE(`avg_confidence`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average AI Confidence Score"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_confidence)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 16,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_validation_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "validation_status",
+                      "expression": "`validation_status`"
+                    },
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Validation Status Distribution"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "validation_status",
+                  "displayName": "validation_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_recommendations)",
+                  "displayName": "total_recommendations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "validation_status",
+                  "displayName": "validation_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_initial_vs_repair",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "recommendation_type",
+                      "expression": "`recommendation_type`"
+                    },
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Initial vs Repair Recommendations"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "recommendation_type",
+                  "displayName": "recommendation_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_recommendations)",
+                  "displayName": "total_recommendations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "recommendation_type",
+                  "displayName": "recommendation_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_confidence_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "confidence_score",
+                      "expression": "`confidence_score`"
+                    },
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Confidence Score Distribution"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "confidence_score",
+                  "displayName": "confidence_score",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_recommendations)",
+                  "displayName": "total_recommendations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "confidence_score",
+                  "displayName": "confidence_score",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 28,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_avg_conf_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "measure(avg_confidence)",
+                      "expression": "MEASURE(`avg_confidence`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Confidence by Source Table"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "source_table_fqn",
+                  "displayName": "source_table_fqn",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_confidence)",
+                  "displayName": "avg_confidence",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "source_table_fqn",
+                  "displayName": "source_table_fqn",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 28,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_pii_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    },
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "PII Candidate Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_recommendations)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_recommendations"
+                },
+                "color": {
+                  "fieldName": "pii_candidate",
+                  "displayName": "pii_candidate",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 36,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_classification_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    },
+                    {
+                      "name": "measure(total_recommendations)",
+                      "expression": "MEASURE(`total_recommendations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Data Classification Distribution"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "data_classification",
+                  "displayName": "data_classification",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_recommendations)",
+                  "displayName": "total_recommendations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "data_classification",
+                  "displayName": "data_classification",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 36,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_rec_detail",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "column_name",
+                      "expression": "`column_name`"
+                    },
+                    {
+                      "name": "recommendation_type",
+                      "expression": "`recommendation_type`"
+                    },
+                    {
+                      "name": "attempt_no",
+                      "expression": "`attempt_no`"
+                    },
+                    {
+                      "name": "business_name",
+                      "expression": "`business_name`"
+                    },
+                    {
+                      "name": "business_description",
+                      "expression": "`business_description`"
+                    },
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    },
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    },
+                    {
+                      "name": "confidence_score",
+                      "expression": "`confidence_score`"
+                    },
+                    {
+                      "name": "validation_status",
+                      "expression": "`validation_status`"
+                    },
+                    {
+                      "name": "approval_status",
+                      "expression": "`approval_status`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "AI Recommendation Detail"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source_table_fqn"
+                  },
+                  {
+                    "fieldName": "column_name"
+                  },
+                  {
+                    "fieldName": "recommendation_type"
+                  },
+                  {
+                    "fieldName": "attempt_no"
+                  },
+                  {
+                    "fieldName": "business_name"
+                  },
+                  {
+                    "fieldName": "business_description"
+                  },
+                  {
+                    "fieldName": "business_domain"
+                  },
+                  {
+                    "fieldName": "data_classification"
+                  },
+                  {
+                    "fieldName": "pii_candidate"
+                  },
+                  {
+                    "fieldName": "confidence_score"
+                  },
+                  {
+                    "fieldName": "validation_status"
+                  },
+                  {
+                    "fieldName": "approval_status"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 44,
+            "width": 12,
+            "height": 16
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "final_dictionary",
+      "displayName": "Final Data Dictionary",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_table",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_table_name",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "table_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Table"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "table_name",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_table_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "header_text",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Final Data Dictionary — What business metadata did the agent finally publish?\n",
+                    "These are the approved, published definitions that passed validation, repair, revalidation, and the confidence gate. This is the business-facing output of the Agentic AI pipeline."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_tables",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_tables)",
+                      "expression": "MEASURE(`documented_tables`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Documented Tables"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(documented_tables)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_columns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Documented Columns"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(documented_columns)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_domains",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(business_domain_count)",
+                      "expression": "MEASURE(`business_domain_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Business Domains"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(business_domain_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_pii",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(pii_columns)",
+                      "expression": "MEASURE(`pii_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "PII Columns"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(pii_columns)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 8,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_confidence",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(avg_confidence)",
+                      "expression": "MEASURE(`avg_confidence`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Confidence Score"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_confidence)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_columns_by_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Documented Columns by Table"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "table_name",
+                  "displayName": "table_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(documented_columns)",
+                  "displayName": "documented_columns",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "table_name",
+                  "displayName": "table_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_columns_by_domain",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Columns by Business Domain"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "business_domain",
+                  "displayName": "business_domain",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(documented_columns)",
+                  "displayName": "documented_columns",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "business_domain",
+                  "displayName": "business_domain",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_avg_conf_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "measure(avg_confidence)",
+                      "expression": "MEASURE(`avg_confidence`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Confidence by Table"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "table_name",
+                  "displayName": "table_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_confidence)",
+                  "displayName": "avg_confidence",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "table_name",
+                  "displayName": "table_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 16,
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_classification",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    },
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Columns by Data Classification"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(documented_columns)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "documented_columns"
+                },
+                "color": {
+                  "fieldName": "data_classification",
+                  "displayName": "data_classification",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_pii",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(documented_columns)",
+                      "expression": "MEASURE(`documented_columns`)"
+                    },
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "PII vs Non-PII Fields"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(documented_columns)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "documented_columns"
+                },
+                "color": {
+                  "fieldName": "pii_candidate",
+                  "displayName": "pii_candidate",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 24,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_dictionary",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "catalog_name",
+                      "expression": "`catalog_name`"
+                    },
+                    {
+                      "name": "schema_name",
+                      "expression": "`schema_name`"
+                    },
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "column_name",
+                      "expression": "`column_name`"
+                    },
+                    {
+                      "name": "technical_data_type",
+                      "expression": "`technical_data_type`"
+                    },
+                    {
+                      "name": "business_name",
+                      "expression": "`business_name`"
+                    },
+                    {
+                      "name": "business_description",
+                      "expression": "`business_description`"
+                    },
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    },
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    },
+                    {
+                      "name": "confidence_score",
+                      "expression": "`confidence_score`"
+                    },
+                    {
+                      "name": "validation_status",
+                      "expression": "`validation_status`"
+                    },
+                    {
+                      "name": "approval_status",
+                      "expression": "`approval_status`"
+                    },
+                    {
+                      "name": "recommendation_type",
+                      "expression": "`recommendation_type`"
+                    },
+                    {
+                      "name": "selected_attempt_no",
+                      "expression": "`selected_attempt_no`"
+                    },
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "last_updated_ts",
+                      "expression": "`last_updated_ts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Published Data Dictionary"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "catalog_name"
+                  },
+                  {
+                    "fieldName": "schema_name"
+                  },
+                  {
+                    "fieldName": "table_name"
+                  },
+                  {
+                    "fieldName": "column_name"
+                  },
+                  {
+                    "fieldName": "technical_data_type"
+                  },
+                  {
+                    "fieldName": "business_name"
+                  },
+                  {
+                    "fieldName": "business_description"
+                  },
+                  {
+                    "fieldName": "business_domain"
+                  },
+                  {
+                    "fieldName": "data_classification"
+                  },
+                  {
+                    "fieldName": "pii_candidate"
+                  },
+                  {
+                    "fieldName": "confidence_score"
+                  },
+                  {
+                    "fieldName": "validation_status"
+                  },
+                  {
+                    "fieldName": "approval_status"
+                  },
+                  {
+                    "fieldName": "recommendation_type"
+                  },
+                  {
+                    "fieldName": "selected_attempt_no"
+                  },
+                  {
+                    "fieldName": "run_id"
+                  },
+                  {
+                    "fieldName": "last_updated_ts"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 32,
+            "width": 12,
+            "height": 20
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "gf_source_table",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_source_table_fqn",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "source_table_fqn_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_source_table_fqn",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "source_table_fqn_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_source_table_fqn",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "source_table_fqn",
+                      "expression": "`source_table_fqn`"
+                    },
+                    {
+                      "name": "source_table_fqn_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Source Table",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "source_table_fqn",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_source_table_fqn"
+                  },
+                  {
+                    "fieldName": "source_table_fqn",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_source_table_fqn"
+                  },
+                  {
+                    "fieldName": "source_table_fqn",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_source_table_fqn"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "gf_run_id",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_id",
+                "query": {
+                  "datasetName": "run_metrics",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "run_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_run_id",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "run_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_run_id",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "run_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Run ID",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "run_id",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_id"
+                  },
+                  {
+                    "fieldName": "run_id",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_run_id"
+                  },
+                  {
+                    "fieldName": "run_id",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_run_id"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "gf_business_domain",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_business_domain",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "business_domain_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_business_domain",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "business_domain",
+                      "expression": "`business_domain`"
+                    },
+                    {
+                      "name": "business_domain_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Business Domain",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "business_domain",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_business_domain"
+                  },
+                  {
+                    "fieldName": "business_domain",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_business_domain"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "gf_classification",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_data_classification",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    },
+                    {
+                      "name": "data_classification_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_data_classification",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "data_classification",
+                      "expression": "`data_classification`"
+                    },
+                    {
+                      "name": "data_classification_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Data Classification",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "data_classification",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_data_classification"
+                  },
+                  {
+                    "fieldName": "data_classification",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_data_classification"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "gf_pii_candidate",
+            "queries": [
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_pii_candidate",
+                "query": {
+                  "datasetName": "recommendation_metrics",
+                  "fields": [
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    },
+                    {
+                      "name": "pii_candidate_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_pii_candidate",
+                "query": {
+                  "datasetName": "dictionary_metrics",
+                  "fields": [
+                    {
+                      "name": "pii_candidate",
+                      "expression": "`pii_candidate`"
+                    },
+                    {
+                      "name": "pii_candidate_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "PII Candidate",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "pii_candidate",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_pii_candidate"
+                  },
+                  {
+                    "fieldName": "pii_candidate",
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_pii_candidate"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

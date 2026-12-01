@@ -1,0 +1,135 @@
+{
+  "name": "Agentic_AI_Data_Dictionary",
+  "description": "Parameterized Lakeflow Job for the Agentic AI Data Dictionary PoC.",
+  "max_concurrent_runs": 1,
+  "queue": {
+    "enabled": true
+  },
+  "parameters": [
+    {
+      "name": "catalog_name",
+      "default": "workspace"
+    },
+    {
+      "name": "schema_name",
+      "default": "agentic_dd_source"
+    },
+    {
+      "name": "table_name",
+      "default": "orders"
+    },
+    {
+      "name": "run_id",
+      "default": "ADD_{{job.run_id}}"
+    },
+    {
+      "name": "job_run_id",
+      "default": "{{job.run_id}}"
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "01_preflight_discovery",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/02_preflight_discovery",
+        "source": "WORKSPACE"
+      }
+    },
+    {
+      "task_key": "02_profile_columns",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/03_profile_columns",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "01_preflight_discovery"
+        }
+      ]
+    },
+    {
+      "task_key": "03_ai_semantic_generation",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/04_ai_semantic_generation",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "02_profile_columns"
+        }
+      ]
+    },
+    {
+      "task_key": "04_validate_diagnose",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/05_validate_diagnose",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "03_ai_semantic_generation"
+        }
+      ]
+    },
+    {
+      "task_key": "05_ai_repair",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/06_ai_repair",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "04_validate_diagnose"
+        }
+      ]
+    },
+    {
+      "task_key": "06_revalidate",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/07_revalidate_repair",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "05_ai_repair"
+        }
+      ]
+    },
+    {
+      "task_key": "07_confidence_gate",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/08_confidence_gate",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "06_revalidate"
+        }
+      ]
+    },
+    {
+      "task_key": "08_publish_dictionary",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/09_publish_data_dictionary",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "07_confidence_gate"
+        }
+      ]
+    },
+    {
+      "task_key": "09_run_summary",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/10_run_summary",
+        "source": "WORKSPACE"
+      },
+      "depends_on": [
+        {
+          "task_key": "08_publish_dictionary"
+        }
+      ]
+    }
+  ]
+}
