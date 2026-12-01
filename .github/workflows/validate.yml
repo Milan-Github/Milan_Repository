@@ -91,6 +91,8 @@ jobs:
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
+        with:
+          version: 1.27.0
 
       - name: Check Databricks connectivity
         run: |
@@ -103,6 +105,7 @@ jobs:
             exit 1
           fi
           echo "Host: $DATABRICKS_HOST"
+          databricks version
           echo "Checking credentials..."
           databricks current-user me --output JSON
 
