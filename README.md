@@ -1,5 +1,7 @@
 # Agentic AI Data Dictionary
 
+[![JSON validation](https://github.com/Milan-Github/Milan_Repository/actions/workflows/validate.yml/badge.svg)](https://github.com/Milan-Github/Milan_Repository/actions/workflows/validate.yml)
+
 An agentic, Databricks-native framework that **automatically generates and maintains a business + technical data dictionary** for any Unity Catalog table. It profiles columns, uses an LLM to propose business names, descriptions, domains, and PII classification, validates the output, repairs failures with AI, applies a confidence gate, and publishes the curated dictionary — end to end.
 
 ## How it works
