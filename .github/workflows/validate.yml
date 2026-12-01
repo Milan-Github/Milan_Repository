@@ -5,6 +5,7 @@ on:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+  workflow_dispatch:
 
 jobs:
   validate:
@@ -75,7 +76,7 @@ jobs:
   deploy:
     name: Deploy to Databricks
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -106,7 +107,7 @@ jobs:
 
       - name: Update Lakeflow Job definition
         run: |
-          jq --argjson id "$JOB_ID" '. + {job_id: $id}' \
+          jq --argjson id "$JOB_ID" '{job_id: $id, new_settings: .}' \
             "Agentic AI Data Dictionary/agentic_ai_data_dictionary_job.json" > /tmp/job_with_id.json
           databricks jobs reset --json @/tmp/job_with_id.json
           echo "Job $JOB_ID updated from repo definition."
