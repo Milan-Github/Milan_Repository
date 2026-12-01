@@ -117,7 +117,7 @@ jobs:
           rc=$?
           echo "$out"
           if [ $rc -ne 0 ]; then
-            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 400)
+            msg=$(printf '%s' "$out" | tr '\n' ' ' | head -c 400)
             echo "::warning::Target folder check failed (rc=$rc): $msg"
           fi
 
@@ -130,7 +130,7 @@ jobs:
           rc=$?
           echo "$out"
           if [ $rc -ne 0 ]; then
-            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            msg=$(printf '%s' "$out" | tr '\n' ' ' | head -c 450)
             echo "::error::import-dir failed (rc=$rc): $msg"
             exit $rc
           fi
@@ -145,7 +145,7 @@ jobs:
           rc=$?
           echo "$out"
           if [ $rc -ne 0 ]; then
-            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            msg=$(printf '%s' "$out" | tr '\n' ' ' | head -c 450)
             echo "::error::dashboard import failed (rc=$rc): $msg"
             exit $rc
           fi
@@ -159,7 +159,7 @@ jobs:
           rc=$?
           echo "$out"
           if [ $rc -ne 0 ]; then
-            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            msg=$(printf '%s' "$out" | tr '\n' ' ' | head -c 450)
             echo "::error::jobs reset failed (rc=$rc): $msg"
             exit $rc
           fi
