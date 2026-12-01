@@ -74,7 +74,7 @@
     {
       "task_key": "05_ai_repair",
       "notebook_task": {
-        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/06_ai_repair",
+        "notebook_path": "/Workspace/Users/bhattamilan40@gmail.com/Agentic AI Data Dictionary/Scripts/06_ai_repair_revalidate",
         "source": "WORKSPACE"
       },
       "depends_on": [

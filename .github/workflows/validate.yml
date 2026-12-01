@@ -1,0 +1,73 @@
+name: Validate JSON artifacts
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  validate:
+    name: JSON & notebook validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON, notebooks, and job definition
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path('.')
+          errors = []
+          notebooks = set()
+
+          # 1) Every .json and .ipynb file in the repo must parse as valid JSON.
+          for path in sorted(root.rglob('*')):
+              if '.git' in path.parts or not path.is_file():
+                  continue
+              if path.suffix not in ('.json', '.ipynb'):
+                  continue
+              try:
+                  with path.open(encoding='utf-8') as f:
+                      doc = json.load(f)
+              except Exception as e:
+                  errors.append(f"{path}: invalid JSON ({e})")
+                  continue
+              if path.suffix == '.ipynb':
+                  notebooks.add(path.stem)
+                  if doc.get('nbformat', 0) < 4:
+                      errors.append(f"{path}: unsupported nbformat {doc.get('nbformat')}")
+                  if not doc.get('cells'):
+                      errors.append(f"{path}: notebook has no cells")
+
+          # 2) Every notebook referenced by the Lakeflow Job definition
+          #    must exist in the repo (matched by notebook name).
+          job_files = list(root.rglob('agentic_ai_data_dictionary_job.json'))
+          if not job_files:
+              errors.append('agentic_ai_data_dictionary_job.json not found in repo')
+          else:
+              job = json.loads(job_files[0].read_text(encoding='utf-8'))
+              for task in job.get('tasks', []):
+                  ref = task.get('notebook_task', {}).get('notebook_path')
+                  if not ref:
+                      continue
+                  base = pathlib.Path(ref).name  # workspace notebooks have no file extension
+                  if base not in notebooks:
+                      errors.append(
+                          f"job task '{task.get('task_key')}': "
+                          f"referenced notebook '{base}' not found in repo"
+                      )
+
+          if errors:
+              print('Validation FAILED:')
+              for e in errors:
+                  print(f'  - {e}')
+              sys.exit(1)
+
+          print(f'OK: all JSON files valid, {len(notebooks)} notebooks valid, '
+                f'and all job notebook references resolve.')
+          PY
