@@ -113,4 +113,4 @@ Required GitHub repository secrets:
 
 ## License
 
-TBD — add your license here (e.g. MIT).
+Released under the [MIT License](LICENSE.md).
