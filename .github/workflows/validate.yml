@@ -92,6 +92,20 @@ jobs:
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
+      - name: Check Databricks connectivity
+        run: |
+          if [ -z "$DATABRICKS_HOST" ]; then
+            echo "::error::DATABRICKS_HOST secret is empty or not set"
+            exit 1
+          fi
+          if [ -z "$DATABRICKS_TOKEN" ]; then
+            echo "::error::DATABRICKS_TOKEN secret is empty or not set"
+            exit 1
+          fi
+          echo "Host: $DATABRICKS_HOST"
+          echo "Checking credentials..."
+          databricks current-user me --output JSON
+
       - name: Deploy notebooks and project files
         run: |
           databricks workspace import-dir --overwrite \
