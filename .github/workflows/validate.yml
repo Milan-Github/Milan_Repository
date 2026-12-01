@@ -111,20 +111,44 @@ jobs:
 
       - name: Deploy notebooks and project files
         run: |
-          databricks workspace import-dir --overwrite \
+          set +e
+          out=$(databricks workspace import-dir --overwrite \
             "Agentic AI Data Dictionary" \
-            "$WORKSPACE_BASE/Agentic AI Data Dictionary"
+            "$WORKSPACE_BASE/Agentic AI Data Dictionary" 2>&1)
+          rc=$?
+          echo "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            echo "::error::import-dir failed (rc=$rc): $msg"
+            exit $rc
+          fi
 
       - name: Deploy monitoring dashboard
         run: |
-          databricks workspace import \
+          set +e
+          out=$(databricks workspace import \
             "$WORKSPACE_BASE/Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json" \
             --file "Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json" \
-            --format AUTO --overwrite
+            --format AUTO --overwrite 2>&1)
+          rc=$?
+          echo "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            echo "::error::dashboard import failed (rc=$rc): $msg"
+            exit $rc
+          fi
 
       - name: Update Lakeflow Job definition
         run: |
           jq --argjson id "$JOB_ID" '{job_id: $id, new_settings: .}' \
             "Agentic AI Data Dictionary/agentic_ai_data_dictionary_job.json" > /tmp/job_with_id.json
-          databricks jobs reset --json @/tmp/job_with_id.json
+          set +e
+          out=$(databricks jobs reset --json @/tmp/job_with_id.json 2>&1)
+          rc=$?
+          echo "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -n 4 | tr '\n' ' ' | head -c 450)
+            echo "::error::jobs reset failed (rc=$rc): $msg"
+            exit $rc
+          fi
           echo "Job $JOB_ID updated from repo definition."
