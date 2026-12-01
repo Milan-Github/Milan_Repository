@@ -98,7 +98,7 @@ Import `Agentic AI Data Dictionary - Monitoring & Insights.lvdash.json` (Dashboa
 * Notebooks are stored as `.ipynb` (source format) — they import cleanly into any Databricks workspace via Git folders.
 * The job JSON is plain, checkable JSON: a CI step can `jq`-validate it and flag stale `notebook_path` values.
 * All artifacts are declarative files (no UI-only configuration), so the whole project is reproducible from a fresh clone plus the setup notebooks.
-* Suggested pipeline checks: JSON validity of the job definition, notebook parse validation, and schema-drift checks against `framework_config` defaults.
+* CI checks (all implemented in the workflow): JSON validity of every `.json`/`.ipynb` file, notebook structure validation (nbformat ≥ 4, non-empty cells), and resolution of every Lakeflow Job notebook reference against the repo.
 
 ### CD: deploy to Databricks
 
