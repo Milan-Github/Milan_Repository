@@ -4,7 +4,7 @@
       "name": "run_metrics",
       "displayName": "Pipeline Run Metrics",
       "config": {
-        "source": "workspace.agentic_dd_metadata.run_control",
+        "source": "WITH latest_runs AS (\n  SELECT run_id\n  FROM workspace.agentic_dd_metadata.run_control\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY source_table_fqn ORDER BY created_ts DESC) = 1\n)\nSELECT rc.*\nFROM workspace.agentic_dd_metadata.run_control rc\nWHERE array_contains(run_ids, rc.run_id)\n   OR (COALESCE(size(run_ids), 0) = 0\n       AND rc.run_id IN (SELECT run_id FROM latest_runs))\n",
         "measures": [
           {
             "name": "total_runs",
@@ -62,6 +62,13 @@
             "name": "current_stage",
             "expr": "current_stage"
           }
+        ],
+        "parameters": [
+          {
+            "name": "run_ids",
+            "dataType": "ARRAY<STRING>",
+            "default": null
+          }
         ]
       }
     },
@@ -69,7 +76,7 @@
       "name": "dictionary_metrics",
       "displayName": "Published Data Dictionary",
       "config": {
-        "source": "SELECT\n  d.*,\n  d.source_run_id AS run_id,\n  r.recommendation_type\nFROM workspace.agentic_dd_metadata.data_dictionary d LEFT JOIN workspace.agentic_dd_metadata.ai_recommendations r\n  ON  d.source_run_id = r.run_id\n  AND d.column_name = r.column_name\n  AND d.selected_attempt_no = r.attempt_no\n",
+        "source": "WITH latest_runs AS (\n  SELECT run_id\n  FROM workspace.agentic_dd_metadata.run_control\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY source_table_fqn ORDER BY created_ts DESC) = 1\n)\nSELECT\n  d.*,\n  d.source_run_id AS run_id,\n  r.recommendation_type\nFROM workspace.agentic_dd_metadata.data_dictionary d LEFT JOIN workspace.agentic_dd_metadata.ai_recommendations r\n  ON  d.source_run_id = r.run_id\n  AND d.column_name = r.column_name\n  AND d.selected_attempt_no = r.attempt_no\nWHERE array_contains(run_ids, d.source_run_id)\n   OR (COALESCE(size(run_ids), 0) = 0\n       AND d.source_run_id IN (SELECT run_id FROM latest_runs))\n",
         "measures": [
           {
             "name": "documented_columns",
@@ -145,7 +152,7 @@
           },
           {
             "name": "validation_status",
-            "expr": "validation_status"
+            "expr": "CASE WHEN UPPER(COALESCE(validation_status, '')) IN ('PASSED', 'FAILED') THEN (CASE WHEN UPPER(COALESCE(validation_status, '')) = 'PASSED' THEN 'PASS' ELSE 'FAIL' END) ELSE validation_status END"
           },
           {
             "name": "approval_status",
@@ -167,6 +174,13 @@
             "name": "last_updated_ts",
             "expr": "last_updated_ts"
           }
+        ],
+        "parameters": [
+          {
+            "name": "run_ids",
+            "dataType": "ARRAY<STRING>",
+            "default": null
+          }
         ]
       }
     },
@@ -174,7 +188,7 @@
       "name": "recommendation_metrics",
       "displayName": "AI Recommendation Quality",
       "config": {
-        "source": "SELECT\n  r.*,\n  CONCAT(r.catalog_name, '.', r.schema_name, '.', r.table_name) AS source_table_fqn\nFROM workspace.agentic_dd_metadata.ai_recommendations r\n",
+        "source": "WITH latest_runs AS (\n  SELECT run_id\n  FROM workspace.agentic_dd_metadata.run_control\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY source_table_fqn ORDER BY created_ts DESC) = 1\n)\nSELECT\n  r.*,\n  CONCAT(r.catalog_name, '.', r.schema_name, '.', r.table_name) AS source_table_fqn\nFROM workspace.agentic_dd_metadata.ai_recommendations r\nWHERE array_contains(run_ids, r.run_id)\n   OR (COALESCE(size(run_ids), 0) = 0\n       AND r.run_id IN (SELECT run_id FROM latest_runs))\n",
         "measures": [
           {
             "name": "total_recommendations",
@@ -266,11 +280,39 @@
           },
           {
             "name": "validation_status",
-            "expr": "validation_status"
+            "expr": "CASE WHEN UPPER(COALESCE(validation_status, '')) IN ('PASSED', 'FAILED') THEN (CASE WHEN UPPER(COALESCE(validation_status, '')) = 'PASSED' THEN 'PASS' ELSE 'FAIL' END) ELSE validation_status END"
           },
           {
             "name": "approval_status",
             "expr": "approval_status"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_ids",
+            "dataType": "ARRAY<STRING>",
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "run_inventory",
+      "displayName": "Run Inventory",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT run_id, source_table_fqn, table_name, run_status, created_ts FROM workspace.agentic_dd_metadata.run_control ORDER BY created_ts DESC",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
           }
         ]
       }
@@ -2133,14 +2175,23 @@
                       "expression": "`approval_status`"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`column_name`"
+                    }
+                  ]
                 }
               }
             ],
             "spec": {
               "frame": {
                 "showTitle": true,
-                "title": "AI Recommendation Detail"
+                "title": {
+                  "value": "AI Recommendation Detail",
+                  "fields": []
+                }
               },
               "version": 2,
               "widgetType": "table",
@@ -2181,6 +2232,14 @@
                   },
                   {
                     "fieldName": "approval_status"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 1
+                    }
                   }
                 ]
               },
@@ -3055,51 +3114,56 @@
             "name": "gf_run_id",
             "queries": [
               {
-                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_id",
+                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f00a95d11c939852a759a77fdc5a_run_id",
+                "query": {
+                  "datasetName": "run_inventory",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "run_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e39a0f797366f8948dd_run_ids",
                 "query": {
                   "datasetName": "run_metrics",
-                  "fields": [
+                  "parameters": [
                     {
-                      "name": "run_id",
-                      "expression": "`run_id`"
-                    },
-                    {
-                      "name": "run_id_associativity",
-                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                      "name": "run_ids",
+                      "keyword": "run_ids"
                     }
                   ],
                   "disaggregated": false
                 }
               },
               {
-                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_run_id",
+                "name": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e3ea030f4abcec2e8f0_run_ids",
                 "query": {
                   "datasetName": "recommendation_metrics",
-                  "fields": [
+                  "parameters": [
                     {
-                      "name": "run_id",
-                      "expression": "`run_id`"
-                    },
-                    {
-                      "name": "run_id_associativity",
-                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                      "name": "run_ids",
+                      "keyword": "run_ids"
                     }
                   ],
                   "disaggregated": false
                 }
               },
               {
-                "name": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_run_id",
+                "name": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e3d9db118b8056fc056_run_ids",
                 "query": {
                   "datasetName": "dictionary_metrics",
-                  "fields": [
+                  "parameters": [
                     {
-                      "name": "run_id",
-                      "expression": "`run_id`"
-                    },
-                    {
-                      "name": "run_id_associativity",
-                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                      "name": "run_ids",
+                      "keyword": "run_ids"
                     }
                   ],
                   "disaggregated": false
@@ -3111,8 +3175,8 @@
               "frame": {
                 "showTitle": true,
                 "title": {
-                  "value": "Run ID",
-                  "fields": []
+                  "fields": [],
+                  "value": "Run ID"
                 }
               },
               "widgetType": "filter-multi-select",
@@ -3120,15 +3184,19 @@
                 "fields": [
                   {
                     "fieldName": "run_id",
-                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a6215fcbfd12956ff7366fc_run_id"
+                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f00a95d11c939852a759a77fdc5a_run_id"
                   },
                   {
-                    "fieldName": "run_id",
-                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5ac61b199c14c9b38a3f5012_run_id"
+                    "parameterName": "run_ids",
+                    "queryName": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e39a0f797366f8948dd_run_ids"
                   },
                   {
-                    "fieldName": "run_id",
-                    "queryName": "dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1df9a5a9114a6a53d8bd5315bf833_run_id"
+                    "parameterName": "run_ids",
+                    "queryName": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e3ea030f4abcec2e8f0_run_ids"
+                  },
+                  {
+                    "parameterName": "run_ids",
+                    "queryName": "parameter_dashboards/01f1df98c83d102381f4fc4424f57786/datasets/01f1f007b36c1e3d9db118b8056fc056_run_ids"
                   }
                 ]
               }
